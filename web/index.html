@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#ecd9ba" />
+  <title>Smudge</title>
+  <meta name="description" content="Rub the ink off a sun milk bottle, then brush the letters back into place. An interactive type experiment built with Rune." />
+  <meta property="og:title" content="Smudge" />
+  <meta property="og:description" content="Drag across the label to loosen the ink. Shift-drag to mend it." />
+  <meta property="og:image" content="https://smudge.christianrotzoll.com/preview.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="./AppIcon.png" />
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: #ecd9ba;
+    }
+    canvas, video {
+      display: block;
+      width: 100vw;
+      height: 100dvh;
+    }
+    canvas { touch-action: none; }
+    [hidden] { display: none; }
+  </style>
+  <canvas id="display" aria-label="Drag to smudge the letters. Shift-drag to mend. Tap the orange cap to reset."></canvas>
+  <video hidden controls playsinline preload="none" src="./smudge.mp4" poster="./preview.jpg" aria-label="Smudge demo. Interactive mode requires WebGPU."></video>
+  <noscript><a href="./smudge.mp4">Watch the Smudge demo</a></noscript>
+  <script type="module">
+    const canvas = document.querySelector("#display");
+    function fallback(error) {
+      console.warn(error);
+      canvas.hidden = true;
+      document.querySelector("video").hidden = false;
+    }
+
+    canvas.addEventListener("runegpufallback", event => fallback(event.detail));
+    window.addEventListener("runepanic", event => fallback(event.detail));
+    try {
+      if (!navigator.gpu || !(await navigator.gpu.requestAdapter())) {
+        throw Error("No WebGPU adapter available");
+      }
+      const [{ default: init }, archive] = await Promise.all([
+        import("./smudge.js"),
+        fetch("./smudge_bg.wasm.gz"),
+      ]);
+      if (!archive.ok) throw Error(`Smudge download failed (${archive.status})`);
+
+      // Compile while the browser decompresses the static gzip file.
+      const bytes = archive.body.pipeThrough(new DecompressionStream("gzip"));
+      await init({
+        module_or_path: new Response(bytes, {
+          headers: { "Content-Type": "application/wasm" },
+        }),
+      });
+    } catch (error) {
+      fallback(error);
+    }
+  </script>
+</html>

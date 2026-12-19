@@ -1,0 +1,12 @@
+{
+  "name": "rune-smudge",
+  "private": true,
+  "scripts": {
+    "deploy": "cf deploy target/site",
+    "build": "./scripts/web.sh"
+  },
+  "devDependencies": {
+    "cf": "1.1.0"
+  },
+  "type": "module"
+}
