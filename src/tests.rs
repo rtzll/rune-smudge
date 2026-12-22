@@ -1,6 +1,22 @@
 use super::*;
 use rune::{Env, Runtime};
 
+#[cfg(target_os = "macos")]
+#[test]
+fn metal_renders_both_the_ink_and_the_bottle() {
+    let mut scene = app().headless_stepper(Default::default()).unwrap();
+    let (frame, _) = scene.step_and_read_rgba().unwrap();
+    // Sample whole regions so the check tolerates different system fonts.
+    let mut ink = 0;
+    let mut cap = 0;
+    for &[r, g, b, _] in frame.bytes.as_chunks::<4>().0 {
+        ink += usize::from(r < 80 && b > r.saturating_add(40));
+        cap += usize::from(r > 180 && g < 180 && b < 60);
+    }
+    assert!(ink > 5_000, "missing blue lettering: {ink} pixels");
+    assert!(cap > 5_000, "missing orange cap: {cap} pixels");
+}
+
 fn moved(l: &Letter) -> bool {
     !l.fixed && (l.pos != l.home || l.angle != 0.)
 }

@@ -1,6 +1,6 @@
 # Developing Smudge
 
-Run these commands from the directory containing `Cargo.toml`. The tested setup is macOS with Metal, Rust 1.99.1 or later and the Xcode Command Line Tools. The Rune revision and its matching dependency patches are pinned in the manifest.
+Run these commands from the directory containing `Cargo.toml`. The tested setup is macOS with Metal, Rust 1.99.1 or later and the Xcode Command Line Tools. The manifest pins the Rune revision.
 
 ## Check a change
 
@@ -10,7 +10,7 @@ cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked
 ```
 
-The tests exercise the Rune input handlers and the simulation without opening a window. After editing a shader, render both starting states on a GPU to check the pipeline and bindings.
+The tests exercise the Rune input handlers and the simulation without opening a window. On macOS they also render a frame offscreen and check for the blue lettering and orange cap. After editing a shader, run `MTL_DEBUG_LAYER=1 cargo test --locked metal_renders` to validate the bindings, then inspect both starting states and a swipe.
 
 ```sh
 cargo run --locked -- --snap target/worn.png --scale 1
@@ -52,7 +52,7 @@ Debug builds include Rune’s recording tools. For an optimized recording build,
 - [geometry.rs](../src/geometry.rs) maps window points to a 600 × 920 canvas. The origin is at the top center. [render.rs](../src/render.rs) sends the same tilt and scale to the GPU. Keep the cap seam and label curvature in sync with [bottle.wgsl](../src/bottle.wgsl) if you change the bottle shape.
 - [ink.wgsl](../src/ink.wgsl) draws one quad per letter into a mask at twice the canvas resolution. Its vertex attributes match the Rust `Glyph` layout. The second pass reads the mask and shades the surface.
 
-The Mac build prefers DIN Alternate Bold and Arial Black from the system. The loader also checks for DejaVu Sans Bold on Linux and Arial Bold and Arial Black on Windows. Those platforms are untested. Missing faces fall back to [Inter SemiBold](../assets/fonts/Inter-SemiBold.ttf), copied unchanged from [Rune’s pinned assets](https://github.com/anomalyco/rune/tree/be20cf71678a4cc1f1707ab4b9d2d27d3c920249/crates/rune/assets) with its [font license](../assets/fonts/Inter-LICENSE.txt).
+The Mac build prefers DIN Alternate Bold and Arial Black from the system. The loader also checks for DejaVu Sans Bold on Linux and Arial Bold and Arial Black on Windows. Those platforms are untested. Missing faces fall back to [Inter SemiBold](../assets/fonts/Inter-SemiBold.ttf), copied unchanged from [Rune’s font assets](https://github.com/anomalyco/rune/tree/14a50e516de01e6f0f5dc48a7d6e145e65578919/crates/rune-text-fonts/assets) with its [font license](../assets/fonts/Inter-LICENSE.txt).
 
 ## Package the Mac app
 

@@ -113,17 +113,58 @@ impl Resources {
             min_filter: gpu::FilterMode::Linear,
             ..Default::default()
         });
+        // Rune's native Metal backend needs explicit layouts. The ink vertex
+        // shader also reads the atlas dimensions when it computes each UV.
         let pipeline = |source: &'static str,
                         format,
                         buffers: &[Option<gpu::VertexBufferLayout<'_>>],
-                        blend| {
+                        blend,
+                        view: &gpu::TextureView,
+                        uniforms: bool| {
+            let count = if uniforms { 3 } else { 2 };
+            let bindings = device.create_bind_group_layout(&gpu::BindGroupLayoutDescriptor {
+                label: None,
+                entries: &[
+                    gpu::BindGroupLayoutEntry {
+                        binding: 0,
+                        visibility: gpu::ShaderStages::VERTEX_FRAGMENT,
+                        ty: gpu::BindingType::Texture {
+                            sample_type: gpu::TextureSampleType::Float { filterable: true },
+                            view_dimension: gpu::TextureViewDimension::D2,
+                            multisampled: false,
+                        },
+                        count: None,
+                    },
+                    gpu::BindGroupLayoutEntry {
+                        binding: 1,
+                        visibility: gpu::ShaderStages::FRAGMENT,
+                        ty: gpu::BindingType::Sampler(gpu::SamplerBindingType::Filtering),
+                        count: None,
+                    },
+                    gpu::BindGroupLayoutEntry {
+                        binding: 2,
+                        visibility: gpu::ShaderStages::FRAGMENT,
+                        ty: gpu::BindingType::Buffer {
+                            ty: gpu::BufferBindingType::Uniform,
+                            has_dynamic_offset: false,
+                            min_binding_size: None,
+                        },
+                        count: None,
+                    },
+                ][..count],
+            });
+            let layout = device.create_pipeline_layout(&gpu::PipelineLayoutDescriptor {
+                label: None,
+                bind_group_layouts: &[Some(&bindings)],
+                immediate_size: 0,
+            });
             let shader = device.create_shader_module(gpu::ShaderModuleDescriptor {
                 label: None,
                 source: gpu::ShaderSource::Wgsl(source.into()),
             });
-            device.create_render_pipeline(&gpu::RenderPipelineDescriptor {
+            let pipe = device.create_render_pipeline(&gpu::RenderPipelineDescriptor {
                 label: None,
-                layout: None,
+                layout: Some(&layout),
                 vertex: gpu::VertexState {
                     module: &shader,
                     entry_point: Some("vs"),
@@ -145,20 +186,7 @@ impl Resources {
                 multisample: Default::default(),
                 multiview_mask: None,
                 cache: None,
-            })
-        };
-        let print = pipeline(
-            include_str!("ink.wgsl"),
-            gpu::TextureFormat::R8Unorm,
-            &[Some(gpu::VertexBufferLayout {
-                array_stride: size_of::<Glyph>() as u64,
-                step_mode: gpu::VertexStepMode::Instance,
-                attributes: &gpu::vertex_attr_array![0=>Float32x4,1=>Float32x4,2=>Float32x2],
-            })],
-            Some(gpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING),
-        );
-        let scene = pipeline(include_str!("bottle.wgsl"), f.format, &[], None);
-        let group = |pipe: &gpu::RenderPipeline, view: &gpu::TextureView, uniforms: bool| {
+            });
             let entries = [
                 gpu::BindGroupEntry {
                     binding: 0,
@@ -173,14 +201,27 @@ impl Resources {
                     resource: params.as_entire_binding(),
                 },
             ];
-            device.create_bind_group(&gpu::BindGroupDescriptor {
+            let group = device.create_bind_group(&gpu::BindGroupDescriptor {
                 label: None,
-                layout: &pipe.get_bind_group_layout(0),
-                entries: &entries[..if uniforms { 3 } else { 2 }],
-            })
+                layout: &bindings,
+                entries: &entries[..count],
+            });
+            (pipe, group)
         };
-        let print_group = group(&print, &atlas, false);
-        let scene_group = group(&scene, &ink, true);
+        let (print, print_group) = pipeline(
+            include_str!("ink.wgsl"),
+            gpu::TextureFormat::R8Unorm,
+            &[Some(gpu::VertexBufferLayout {
+                array_stride: size_of::<Glyph>() as u64,
+                step_mode: gpu::VertexStepMode::Instance,
+                attributes: &gpu::vertex_attr_array![0=>Float32x4,1=>Float32x4,2=>Float32x2],
+            })],
+            Some(gpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING),
+            &atlas,
+            false,
+        );
+        let (scene, scene_group) =
+            pipeline(include_str!("bottle.wgsl"), f.format, &[], None, &ink, true);
         Self {
             key: f.device_key(),
             format: f.format,

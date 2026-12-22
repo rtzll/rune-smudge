@@ -22,7 +22,7 @@ cp web/index.html assets/AppIcon.png demo/preview.jpg demo/smudge.mp4 "$out/"
 fonts=$(cargo metadata --locked --format-version 1 --filter-platform wasm32-unknown-unknown | python3 -c '
 import json,sys,pathlib
 print(next(pathlib.Path(p["manifest_path"]).parent / "assets"
-           for p in json.load(sys.stdin)["packages"] if p["name"]=="rune"))')
+           for p in json.load(sys.stdin)["packages"] if p["name"]=="rune-text-fonts"))')
 cp "$fonts"/web/Inter-*.ttf "$fonts"/*-LICENSE.txt "$out/"
 if [ "$(wc -c < "$out/smudge_bg.wasm.gz")" -gt 26214400 ]; then
     echo "Compressed WebAssembly exceeds the 25 MiB asset limit." >&2
