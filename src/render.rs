@@ -3,7 +3,7 @@
 use crate::{Bottle, Gesture, Tool, geometry, label::ATLAS};
 use bytemuck::{Pod, Zeroable};
 use rune::compose::{Compositor, DeviceKey, Frame};
-use rune::wgpu::{self as gpu, util::DeviceExt};
+use rune::wgpu as gpu;
 
 // These layouts match the vertex attributes in ink.wgsl and Params in bottle.wgsl.
 #[repr(C)]
@@ -63,14 +63,31 @@ impl Resources {
             usage: gpu::TextureUsages::TEXTURE_BINDING | usage,
             view_formats: &[],
         };
-        let atlas = device
-            .create_texture_with_data(
-                f.queue,
-                &texture(ATLAS as u32, ATLAS as u32, gpu::TextureUsages::COPY_DST),
-                gpu::util::TextureDataOrder::LayerMajor,
-                &f.rt.state.print.pixels,
-            )
-            .create_view(&Default::default());
+        let atlas_texture = device.create_texture(&texture(
+            ATLAS as u32,
+            ATLAS as u32,
+            gpu::TextureUsages::COPY_DST,
+        ));
+        f.queue.write_texture(
+            gpu::TexelCopyTextureInfo {
+                texture: &atlas_texture,
+                mip_level: 0,
+                origin: gpu::Origin3d::ZERO,
+                aspect: gpu::TextureAspect::All,
+            },
+            &f.rt.state.print.pixels,
+            gpu::TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(ATLAS as u32),
+                rows_per_image: Some(ATLAS as u32),
+            },
+            gpu::Extent3d {
+                width: ATLAS as u32,
+                height: ATLAS as u32,
+                depth_or_array_layers: 1,
+            },
+        );
+        let atlas = atlas_texture.create_view(&Default::default());
         let ink = device
             .create_texture(&texture(
                 geometry::SIZE[0] as u32 * 2,

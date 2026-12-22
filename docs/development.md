@@ -52,7 +52,7 @@ Debug builds include Rune’s recording tools. For an optimized recording build,
 - [geometry.rs](../src/geometry.rs) maps window points to a 600 × 920 canvas. The origin is at the top center. [render.rs](../src/render.rs) sends the same tilt and scale to the GPU. Keep the cap seam and label curvature in sync with [bottle.wgsl](../src/bottle.wgsl) if you change the bottle shape.
 - [ink.wgsl](../src/ink.wgsl) draws one quad per letter into a mask at twice the canvas resolution. Its vertex attributes match the Rust `Glyph` layout. The second pass reads the mask and shades the surface.
 
-The Mac build prefers DIN Alternate Bold and Arial Black from the system. The loader also checks for DejaVu Sans Bold on Linux and Arial Bold and Arial Black on Windows. Those platforms are untested. Missing faces fall back to [Inter SemiBold](../assets/fonts/Inter-SemiBold.ttf), copied unchanged from [Rune’s pinned assets](https://github.com/anomalyco/rune/tree/8a40d595204b5cdf53dff8306b263856ecee5237/crates/rune/assets) with its [font license](../assets/fonts/Inter-LICENSE.txt).
+The Mac build prefers DIN Alternate Bold and Arial Black from the system. The loader also checks for DejaVu Sans Bold on Linux and Arial Bold and Arial Black on Windows. Those platforms are untested. Missing faces fall back to [Inter SemiBold](../assets/fonts/Inter-SemiBold.ttf), copied unchanged from [Rune’s pinned assets](https://github.com/anomalyco/rune/tree/be20cf71678a4cc1f1707ab4b9d2d27d3c920249/crates/rune/assets) with its [font license](../assets/fonts/Inter-LICENSE.txt).
 
 ## Package the Mac app
 
