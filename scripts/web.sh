@@ -17,7 +17,7 @@ wasm-bindgen --target web --no-typescript --remove-name-section --out-dir "$out"
     target/wasm/wasm32-unknown-unknown/web/rune_smudge.wasm
 # Ship the module compressed to fit static hosts with a per-file size limit.
 gzip -nf -9 "$out/smudge_bg.wasm"
-cp web/index.html assets/AppIcon.png demo/preview.jpg demo/smudge.mp4 "$out/"
+cp web/index.html web/social.jpg assets/AppIcon.png demo/preview.jpg demo/smudge.mp4 "$out/"
 # Rune requests its extended character sets after drawing the first frame.
 fonts=$(cargo metadata --locked --format-version 1 --filter-platform wasm32-unknown-unknown | python3 -c '
 import json,sys,pathlib

@@ -41,7 +41,9 @@ The preview uses FFmpeg with libx264 and Python 3 with Pillow. From the project 
 
 Rune replays [the gestures](../scripts/demo.json) at 760 × 920 points and 2× scale. [The recording cursor](../scripts/cursor.py) uses the same event times and drag easing. The ring marks a held click, and a Shift keycap appears during repairs. Between gestures the cursor glides to its next starting point. These cues appear only in the recording.
 
-The script updates the sharing image, [the video](../demo/smudge.mp4) and [the README loop](../demo/hero.gif) after rendering. To close the loop, three Shift-drags retrace the original strokes in reverse order. The cursor leaves the frame as the last letters settle.
+The script updates the [video poster](../demo/preview.jpg), [the video](../demo/smudge.mp4) and [the README loop](../demo/hero.gif) after rendering. To close the loop, three Shift-drags retrace the original strokes in reverse order. The cursor leaves the frame as the last letters settle.
+
+Open Graph and X use a separate [1200 × 630 image](../web/social.jpg). Keep the bottle and lettering inside the central 1200 × 600 area for wide previews.
 
 Debug builds include Rune’s recording tools. For an optimized recording build, use `cargo build --locked --release --features record`.
 
@@ -69,7 +71,7 @@ rsvg-convert -w 1024 assets/icon.svg -o assets/AppIcon.png
 
 [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/) watches the production branch `main`. The build command is `./scripts/build-cloudflare.sh` and the deploy command is `npm run deploy`. The [Linux build script](../scripts/build-cloudflare.sh) installs Rust and a checksum-verified wasm-bindgen CLI. Update the CLI version and checksum together when the lockfile changes.
 
-For a fork, change the Worker name and domain in [cloudflare.config.ts](../cloudflare.config.ts) and update the preview image URL in [web/index.html](../web/index.html). Use the Node version from `.node-version`. After building the site, check the deployment locally with the pinned Cloudflare CLI.
+For a fork, change the Worker name and domain in [cloudflare.config.ts](../cloudflare.config.ts) and update the page and image URLs in [web/index.html](../web/index.html). Use the Node version from `.node-version`. After building the site, check the deployment locally with the pinned Cloudflare CLI.
 
 ```sh
 npm ci
